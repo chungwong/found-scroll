@@ -99,6 +99,11 @@ class ScrollManager extends Component<ScrollManagerProps> {
   }
 
   componentDidUpdate() {
+    // stop listening to scrolling events until
+    // position has been updated in the DOM
+    // this prevents scroll position from carrying on to the
+    // next page when using back/forward in history
+    this.scrollBehavior.startIgnoringScrollEvents();
     this.maybeUpdateScroll();
   }
 
@@ -116,11 +121,23 @@ class ScrollManager extends Component<ScrollManagerProps> {
     ) {
       // If the location hasn't actually changed, or if we're in a global
       // pending state, don't update the scroll position.
+      this.scrollBehavior.stopIgnoringScrollEvents();
       return;
     }
 
-    this.scrollBehavior.updateScroll(this.prevRenderArgs, renderArgs);
-    this.prevRenderArgs = renderArgs;
+    const restoreScroll = () => {
+      this.scrollBehavior.updateScroll(this.prevRenderArgs, renderArgs);
+      this.prevRenderArgs = renderArgs;
+    };
+
+    // ISSUE: scroll restoration happens before all images/content load causing
+    // incorrect restoration as page height shifts and scroll position drifts downward
+    // PATCH: wrapping the restoration in a RAF delays scroll until React commits
+    // to DOM with the loaded images and browser paints with the correct height
+    requestAnimationFrame(() => {
+      this.scrollBehavior.stopIgnoringScrollEvents();
+      restoreScroll();
+    });
   }
 
   shouldUpdateScroll = (

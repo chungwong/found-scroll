@@ -14,5 +14,5 @@ export default function useScrollContainer(scrollKey: string | null) {
     return undefined;
   }, [register, element, scrollKey]);
 
-  return attachRef as React.RefCallback<HTMLElement>;
+  return attachRef;
 }
